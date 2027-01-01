@@ -7,6 +7,36 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Pantalla de Login / Registro -->
+  <div id="authScreen" class="auth-overlay">
+    <div class="card auth-card">
+      <div class="brand">
+        <span class="brand-badge">2027</span>
+        <div>
+          <h2>Panel de Metas 2027</h2>
+          <small class="muted">Sincronizado en la nube</small>
+        </div>
+      </div>
+
+      <form id="authForm" class="stack-sm">
+        <label>
+          <span>Correo electrónico</span>
+          <input type="email" id="authEmail" placeholder="tu@correo.com" required />
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <input type="password" id="authPassword" placeholder="Mínimo 6 caracteres" minlength="6" required />
+        </label>
+        <p id="authError" class="auth-error"></p>
+        <button type="submit" id="authSubmitBtn" class="btn-primary">Iniciar sesión</button>
+      </form>
+
+      <button id="authToggleBtn" class="btn-ghost" type="button">
+        ¿No tienes cuenta? Crear cuenta
+      </button>
+    </div>
+  </div>
+
   <div class="app">
     <!-- Barra lateral (PC) -->
     <aside class="sidebar">
@@ -35,6 +65,7 @@
             <input type="file" id="importInput" accept=".json" hidden />
           </label>
         </div>
+        <button id="logoutBtn" class="btn-ghost" type="button">🚪 Cerrar sesión</button>
       </div>
     </aside>
 
