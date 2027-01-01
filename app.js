@@ -1,4 +1,33 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 const STORAGE_KEY = "panel_metas_2027_v1";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAh9ytOv6ntH5mADPCzg4KZ13_L7aBCr08",
+  authDomain: "control-metas-2027.firebaseapp.com",
+  projectId: "control-metas-2027",
+  storageBucket: "control-metas-2027.firebasestorage.app",
+  messagingSenderId: "57319380057",
+  appId: "1:57319380057:web:3fff2fcc55c37a56ae4d48",
+  measurementId: "G-255BKQVT7Z"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 function getTodayStr() {
   return new Date().toISOString().split("T")[0];
@@ -43,27 +72,57 @@ const defaultState = {
   }
 };
 
-let state = loadState();
+let state = loadLocalState();
 let currentGoalFilter = "ALL";
+let currentUser = null;
+let unsubscribeSnapshot = null;
+let isRegisterMode = false;
 
-function loadState() {
+function normalizeState(rawData) {
+  const base = structuredClone(defaultState);
+  const merged = {
+    ...base,
+    ...rawData,
+    savings: {
+      ...base.savings,
+      ...(rawData?.savings || {}),
+      transactions: Array.isArray(rawData?.savings?.transactions)
+        ? rawData.savings.transactions
+        : []
+    },
+    goals: Array.isArray(rawData?.goals) ? rawData.goals : base.goals,
+    habits: Array.isArray(rawData?.habits) ? rawData.habits : base.habits,
+    weekly: Array.isArray(rawData?.weekly) ? rawData.weekly : base.weekly,
+    tasks: Array.isArray(rawData?.tasks) ? rawData.tasks : base.tasks
+  };
+
+  const today = getTodayStr();
+  if (merged.lastHabitReset !== today) {
+    merged.habits = merged.habits.map(h => ({ ...h, doneToday: false }));
+    merged.lastHabitReset = today;
+  }
+  return merged;
+}
+
+function loadLocalState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(defaultState);
-    const parsed = JSON.parse(raw);
-    const today = getTodayStr();
-    if (parsed.lastHabitReset !== today) {
-      parsed.habits = (parsed.habits || []).map(h => ({ ...h, doneToday: false }));
-      parsed.lastHabitReset = today;
-    }
-    return parsed;
+    return normalizeState(JSON.parse(raw));
   } catch {
     return structuredClone(defaultState);
   }
 }
 
-function saveState() {
+async function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!currentUser) return;
+  try {
+    const userDocRef = doc(db, "usuarios", currentUser.uid);
+    await setDoc(userDocRef, state);
+  } catch (err) {
+    console.error("Error sincronizando con Firestore:", err);
+  }
 }
 
 function formatMoney(n) {
@@ -72,7 +131,7 @@ function formatMoney(n) {
 
 function calcBalance() {
   return state.savings.transactions.reduce(
-    (acc, t) => (t.type === "in" ? acc + t.amount : acc - t.amount),
+    (acc, t) => (t.type === "in" ? acc + Number(t.amount) : acc - Number(t.amount)),
     0
   );
 }
@@ -93,9 +152,14 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 // Tema oscuro / claro
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", state.theme);
-  const icon = state.theme === "dark" ? "☀️ Cambiar tema" : "🌙 Cambiar tema";
-  document.getElementById("themeToggle").textContent = icon;
-  document.getElementById("themeToggleMobile").textContent = state.theme === "dark" ? "☀️" : "🌙";
+  const themeBtn = document.getElementById("themeToggle");
+  const mobileThemeBtn = document.getElementById("themeToggleMobile");
+  if (themeBtn) {
+    themeBtn.textContent = state.theme === "dark" ? "☀️ Cambiar tema" : "🌙 Cambiar tema";
+  }
+  if (mobileThemeBtn) {
+    mobileThemeBtn.textContent = state.theme === "dark" ? "☀️" : "🌙";
+  }
 }
 
 function toggleTheme() {
@@ -104,11 +168,11 @@ function toggleTheme() {
   applyTheme();
 }
 
-document.getElementById("themeToggle").addEventListener("click", toggleTheme);
-document.getElementById("themeToggleMobile").addEventListener("click", toggleTheme);
+document.getElementById("themeToggle")?.addEventListener("click", toggleTheme);
+document.getElementById("themeToggleMobile")?.addEventListener("click", toggleTheme);
 
 // Filtros de metas
-document.getElementById("goalFilters").addEventListener("click", e => {
+document.getElementById("goalFilters")?.addEventListener("click", e => {
   if (!e.target.classList.contains("pill")) return;
   currentGoalFilter = e.target.dataset.filter;
   document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
@@ -117,7 +181,7 @@ document.getElementById("goalFilters").addEventListener("click", e => {
 });
 
 // Formularios
-document.getElementById("goalForm").addEventListener("submit", e => {
+document.getElementById("goalForm")?.addEventListener("submit", e => {
   e.preventDefault();
   const title = document.getElementById("goalTitle").value.trim();
   if (!title) return;
@@ -133,7 +197,7 @@ document.getElementById("goalForm").addEventListener("submit", e => {
   renderAll();
 });
 
-document.getElementById("habitForm").addEventListener("submit", e => {
+document.getElementById("habitForm")?.addEventListener("submit", e => {
   e.preventDefault();
   const title = document.getElementById("habitTitle").value.trim();
   if (!title) return;
@@ -143,7 +207,7 @@ document.getElementById("habitForm").addEventListener("submit", e => {
   renderAll();
 });
 
-document.getElementById("weeklyForm").addEventListener("submit", e => {
+document.getElementById("weeklyForm")?.addEventListener("submit", e => {
   e.preventDefault();
   const title = document.getElementById("weeklyTitle").value.trim();
   if (!title) return;
@@ -153,7 +217,7 @@ document.getElementById("weeklyForm").addEventListener("submit", e => {
   renderAll();
 });
 
-document.getElementById("taskForm").addEventListener("submit", e => {
+document.getElementById("taskForm")?.addEventListener("submit", e => {
   e.preventDefault();
   const title = document.getElementById("taskTitle").value.trim();
   if (!title) return;
@@ -163,7 +227,7 @@ document.getElementById("taskForm").addEventListener("submit", e => {
   renderAll();
 });
 
-document.getElementById("savingsGoalForm").addEventListener("submit", e => {
+document.getElementById("savingsGoalForm")?.addEventListener("submit", e => {
   e.preventDefault();
   state.savings.name = document.getElementById("savingsNameInput").value.trim();
   state.savings.target = Number(document.getElementById("savingsTargetInput").value) || 1;
@@ -171,7 +235,7 @@ document.getElementById("savingsGoalForm").addEventListener("submit", e => {
   renderAll();
 });
 
-document.getElementById("savingsMoveForm").addEventListener("submit", e => {
+document.getElementById("savingsMoveForm")?.addEventListener("submit", e => {
   e.preventDefault();
   const concept = document.getElementById("moveConcept").value.trim();
   const amount = Number(document.getElementById("moveAmount").value);
@@ -190,7 +254,7 @@ document.getElementById("savingsMoveForm").addEventListener("submit", e => {
 });
 
 // Exportar / Importar JSON
-document.getElementById("exportBtn").addEventListener("click", () => {
+document.getElementById("exportBtn")?.addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -198,13 +262,13 @@ document.getElementById("exportBtn").addEventListener("click", () => {
   a.click();
 });
 
-document.getElementById("importInput").addEventListener("change", e => {
+document.getElementById("importInput")?.addEventListener("change", e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
     try {
-      state = JSON.parse(ev.target.result);
+      state = normalizeState(JSON.parse(ev.target.result));
       saveState();
       applyTheme();
       renderAll();
@@ -411,6 +475,80 @@ function renderAll() {
   renderTasks();
   renderSavings();
 }
+
+// Autenticación y sincronización en tiempo real
+const authScreen = document.getElementById("authScreen");
+const authForm = document.getElementById("authForm");
+const authSubmitBtn = document.getElementById("authSubmitBtn");
+const authToggleBtn = document.getElementById("authToggleBtn");
+const authError = document.getElementById("authError");
+const logoutBtn = document.getElementById("logoutBtn");
+
+authToggleBtn?.addEventListener("click", () => {
+  isRegisterMode = !isRegisterMode;
+  authSubmitBtn.textContent = isRegisterMode ? "Crear cuenta" : "Iniciar sesión";
+  authToggleBtn.textContent = isRegisterMode
+    ? "¿Ya tienes cuenta? Iniciar sesión"
+    : "¿No tienes cuenta? Crear cuenta";
+  if (authError) authError.textContent = "";
+});
+
+authForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (authError) authError.textContent = "";
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+
+  try {
+    if (isRegisterMode) {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (err) {
+    if (authError) {
+      authError.textContent = "Correo o contraseña inválidos (o el correo ya existe).";
+    }
+    console.error(err);
+  }
+});
+
+logoutBtn?.addEventListener("click", async () => {
+  await signOut(auth);
+});
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  if (unsubscribeSnapshot) {
+    unsubscribeSnapshot();
+    unsubscribeSnapshot = null;
+  }
+
+  if (user) {
+    authScreen?.classList.add("hidden");
+    const userDocRef = doc(db, "usuarios", user.uid);
+
+    unsubscribeSnapshot = onSnapshot(userDocRef, (snap) => {
+      if (snap.exists()) {
+        const prevReset = snap.data().lastHabitReset;
+        state = normalizeState(snap.data());
+        if (prevReset !== state.lastHabitReset) {
+          saveState();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        applyTheme();
+        renderAll();
+      } else {
+        state = normalizeState(defaultState);
+        saveState();
+        applyTheme();
+        renderAll();
+      }
+    });
+  } else {
+    authScreen?.classList.remove("hidden");
+  }
+});
 
 applyTheme();
 renderAll();
