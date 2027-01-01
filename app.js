@@ -16,14 +16,15 @@ import {
 const STORAGE_KEY = "panel_metas_2027_v1";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyB-UMtAZGI36Hi6FXZQf-1KHX52mJ9IKOY",
-  authDomain: "control-metas-2027.firebaseapp.com",
-  projectId: "control-metas-2027",
-  storageBucket: "control-metas-2027.firebasestorage.app",
-  messagingSenderId: "57319380057",
-  appId: "1:57319380057:web:3fff2fcc55c37a56ae4d48",
-  measurementId: "G-255BKQVT7Z"
+  apiKey: "AIzaSyBs4losM8eHHfscmMVgV-ko_AkEnFpvQ8U",
+  authDomain: "control-metas-2027-v2.firebaseapp.com",
+  projectId: "control-metas-2027-v2",
+  storageBucket: "control-metas-2027-v2.firebasestorage.app",
+  messagingSenderId: "893900593156",
+  appId: "1:893900593156:web:bc54a33f8c1de83eadfd51",
+  measurementId: "G-4ZMJG7WB16"
 };
+
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
