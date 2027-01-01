@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Metas 2027</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Barra lateral (PC) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-badge">2027</span>
+        <div>
+          <h1>Metas 2027</h1>
+          <small id="currentDateLabel">Plan anual</small>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="dashboard">📊 Resumen</button>
+        <button class="nav-btn" data-view="goals">🎯 Metas</button>
+        <button class="nav-btn" data-view="habits">🔥 Hábitos</button>
+        <button class="nav-btn" data-view="tasks">✅ Semanal y Tareas</button>
+        <button class="nav-btn" data-view="savings">💰 Ahorro</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="btn-secondary">☀️ Cambiar tema</button>
+        <div class="backup-actions">
+          <button id="exportBtn" class="btn-ghost" title="Exportar respaldo">⬇️ Exportar JSON</button>
+          <label class="btn-ghost file-label" title="Importar respaldo">
+            ⬆️ Importar JSON
+            <input type="file" id="importInput" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main">
+      <!-- Vista: Resumen -->
+      <section id="view-dashboard" class="view active">
+        <header class="view-header">
+          <div>
+            <h2>Resumen General</h2>
+            <p class="muted">Tu progreso real en tiempo real para el 2027.</p>
+          </div>
+          <button class="btn-ghost mobile-theme-btn" id="themeToggleMobile">☀️</button>
+        </header>
+
+        <div class="kpi-grid">
+          <article class="card kpi">
+            <span class="kpi-label">Metas completadas</span>
+            <strong class="kpi-value" id="kpiGoals">0 / 0</strong>
+            <div class="progress-bar"><div id="barGoals" class="progress-fill"></div></div>
+          </article>
+          <article class="card kpi">
+            <span class="kpi-label">Hábitos de hoy</span>
+            <strong class="kpi-value" id="kpiHabits">0 / 0</strong>
+            <div class="progress-bar"><div id="barHabits" class="progress-fill"></div></div>
+          </article>
+          <article class="card kpi">
+            <span class="kpi-label">Tareas pendientes</span>
+            <strong class="kpi-value" id="kpiTasks">0</strong>
+            <small class="muted" id="kpiWeeklyLabel">0 semanales listas</small>
+          </article>
+          <article class="card kpi">
+            <span class="kpi-label">Fondo de Ahorro</span>
+            <strong class="kpi-value" id="kpiSavings">$0</strong>
+            <div class="progress-bar"><div id="barSavings" class="progress-fill success"></div></div>
+            <small class="muted" id="kpiSavingsSub">Meta: $0</small>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Progreso por Trimestre</h3>
+            <div id="quarterSummaryList" class="stack-sm"></div>
+          </article>
+          <article class="card">
+            <h3>Enfoque de hoy</h3>
+            <ul id="dashboardTodayHabits" class="compact-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- Vista: Metas -->
+      <section id="view-goals" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Metas Anuales y Trimestrales</h2>
+            <p class="muted">Organiza tus prioridades por bloques de 90 días.</p>
+          </div>
+        </header>
+
+        <form id="goalForm" class="card form-row">
+          <input type="text" id="goalTitle" placeholder="Nueva meta..." required />
+          <select id="goalPeriod">
+            <option value="Anual">Anual / Base</option>
+            <option value="T1">T1 (Ene – Mar)</option>
+            <option value="T2">T2 (Abr – Jun)</option>
+            <option value="T3">T3 (Jul – Sep)</option>
+            <option value="T4">T4 (Oct – Dic)</option>
+          </select>
+          <select id="goalArea">
+            <option value="Negocio">Negocio / Web</option>
+            <option value="Estudios">Estudios</option>
+            <option value="Salud">Físico</option>
+            <option value="Espiritual">Espiritual</option>
+            <option value="Finanzas">Finanzas</option>
+            <option value="Personal">Personal</option>
+          </select>
+          <button type="submit" class="btn-primary">Añadir</button>
+        </form>
+
+        <div class="filter-pills" id="goalFilters">
+          <button class="pill active" data-filter="ALL">Todas</button>
+          <button class="pill" data-filter="Anual">Anuales</button>
+          <button class="pill" data-filter="T1">T1</button>
+          <button class="pill" data-filter="T2">T2</button>
+          <button class="pill" data-filter="T3">T3</button>
+          <button class="pill" data-filter="T4">T4</button>
+        </div>
+
+        <div id="goalsList" class="stack-sm"></div>
+      </section>
+
+      <!-- Vista: Hábitos -->
+      <section id="view-habits" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Hábitos Diarios</h2>
+            <p class="muted">Se reinician automáticamente cada día para mantener tu racha.</p>
+          </div>
+        </header>
+
+        <form id="habitForm" class="card form-row">
+          <input type="text" id="habitTitle" placeholder="Nuevo hábito diario..." required />
+          <button type="submit" class="btn-primary">Añadir</button>
+        </form>
+
+        <div id="habitsList" class="stack-sm"></div>
+      </section>
+
+      <!-- Vista: Semanal y Tareas -->
+      <section id="view-tasks" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Control Semanal y Tareas Diarias</h2>
+            <p class="muted">Convierte tus metas en acciones concretas.</p>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Metas Semanales</h3>
+            <form id="weeklyForm" class="inline-form">
+              <input type="text" id="weeklyTitle" placeholder="Agregar meta semanal..." required />
+              <button type="submit" class="btn-primary">+</button>
+            </form>
+            <div id="weeklyList" class="stack-xs"></div>
+          </article>
+
+          <article class="card">
+            <h3>Tareas Diarias</h3>
+            <form id="taskForm" class="inline-form">
+              <input type="text" id="taskTitle" placeholder="Agregar tarea de hoy..." required />
+              <button type="submit" class="btn-primary">+</button>
+            </form>
+            <div id="tasksList" class="stack-xs"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Vista: Ahorro -->
+      <section id="view-savings" class="view">
+        <header class="view-header">
+          <div>
+            <h2>Control de Ahorro</h2>
+            <p class="muted">Sigue de cerca tu meta (ej. Fondo Laptop).</p>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Configurar Meta de Ahorro</h3>
+            <form id="savingsGoalForm" class="stack-sm">
+              <label>
+                <span>Nombre de la meta</span>
+                <input type="text" id="savingsNameInput" required />
+              </label>
+              <label>
+                <span>Monto objetivo ($)</span>
+                <input type="number" id="savingsTargetInput" min="1" step="0.01" required />
+              </label>
+              <button type="submit" class="btn-primary">Guardar meta</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <h3>Registrar Movimiento</h3>
+            <form id="savingsMoveForm" class="stack-sm">
+              <label>
+                <span>Concepto</span>
+                <input type="text" id="moveConcept" placeholder="Ej. Mantenimiento de PC" required />
+              </label>
+              <div class="row-2">
+                <label>
+                  <span>Monto ($)</span>
+                  <input type="number" id="moveAmount" min="0.01" step="0.01" required />
+                </label>
+                <label>
+                  <span>Tipo</span>
+                  <select id="moveType">
+                    <option value="in">Depósito (+)</option>
+                    <option value="out">Retiro (-)</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="btn-primary">Registrar</button>
+            </form>
+          </article>
+        </div>
+
+        <article class="card savings-overview">
+          <div class="row-between">
+            <div>
+              <h3 id="savingsTitleDisplay">Fondo Laptop 2027</h3>
+              <p class="muted" id="savingsProgressText">$0 de $0 (0%)</p>
+            </div>
+            <strong class="big-money" id="savingsBalanceDisplay">$0.00</strong>
+          </div>
+          <div class="progress-bar lg"><div id="barSavingsDetail" class="progress-fill success"></div></div>
+        </article>
+
+        <article class="card">
+          <h3>Historial de Movimientos</h3>
+          <div id="savingsHistoryList" class="stack-xs"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Navegación inferior (Móvil) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="dashboard">📊<span>Inicio</span></button>
+      <button class="nav-btn" data-view="goals">🎯<span>Metas</span></button>
+      <button class="nav-btn" data-view="habits">🔥<span>Hábitos</span></button>
+      <button class="nav-btn" data-view="tasks">✅<span>Tareas</span></button>
+      <button class="nav-btn" data-view="savings">💰<span>Ahorro</span></button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
