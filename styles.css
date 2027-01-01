@@ -425,6 +425,36 @@ button, .file-label {
 .amount-in { color: var(--success); font-weight: 600; }
 .amount-out { color: var(--danger); font-weight: 600; }
 
+/* Autenticación */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.auth-overlay.hidden {
+  display: none;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.auth-error {
+  color: var(--danger);
+  font-size: 0.84rem;
+  min-height: 1rem;
+}
+
 /* Mobile */
 .bottom-nav,
 .mobile-theme-btn {
