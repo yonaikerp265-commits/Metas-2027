@@ -16,7 +16,7 @@ import {
 const STORAGE_KEY = "panel_metas_2027_v1";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAh9yt0v6ntH5mADPCzg4KZ13_L7aBCr08",
+  apiKey: "AIzaSyB-UMtAZGI36Hi6FXZQf-1KHX52mJ9IKOY",
   authDomain: "control-metas-2027.firebaseapp.com",
   projectId: "control-metas-2027",
   storageBucket: "control-metas-2027.firebasestorage.app",
